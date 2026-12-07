@@ -1,0 +1,28 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=android --project-name cinevault .
+      - name: Patch Android (permissions, receivers, desugaring)
+        run: python3 tools/patch_android.py
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release --dart-define=TMDB_KEY=${{ secrets.TMDB_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinevault-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
