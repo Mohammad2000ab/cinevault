@@ -19,8 +19,6 @@ jobs:
       - run: flutter create --platforms=android --project-name cinevault .
       - name: Patch Android (permissions, receivers, desugaring)
         run: python3 tools/patch_android.py
-      - name: Apply Luxury Gold skin
-        run: python3 tools/apply_luxury.py
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: >
