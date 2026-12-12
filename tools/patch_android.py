@@ -41,4 +41,4 @@ elif os.path.exists(groovy):
         g = g.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
         g += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n'
     open(groovy, 'w', encoding='utf-8').write(g)
-print('android patched')
+print('patched')
