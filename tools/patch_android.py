@@ -1,46 +1,44 @@
-import os, re
+# Applies the "Luxury Gold" skin to lib/main.dart. Safe to run more than once.
+import re, sys
 
-# ---- AndroidManifest: permissions, receivers, app name ----
-p = 'android/app/src/main/AndroidManifest.xml'
-s = open(p, encoding='utf-8').read()
-perms = (
-    '<uses-permission android:name="android.permission.INTERNET"/>\n'
-    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n'
-    '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n'
-    '    '
-)
-if 'POST_NOTIFICATIONS' not in s:
-    s = s.replace('<application', perms + '<application', 1)
-recv = (
-    '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n'
-    '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n'
-    '            <intent-filter>\n'
-    '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
-    '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
-    '                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>\n'
-    '                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>\n'
-    '            </intent-filter>\n'
-    '        </receiver>\n'
-    '    '
-)
-if 'ScheduledNotificationReceiver' not in s:
-    s = s.replace('</application>', recv + '</application>', 1)
-s = re.sub(r'android:label="[^"]*"', 'android:label="CineVault"', s, count=1)
-open(p, 'w', encoding='utf-8').write(s)
+P = 'lib/main.dart'
+s = open(P, encoding='utf-8').read().replace('\r\n', '\n')
+if "import 'luxury.dart';" in s:
+    print('already patched')
+    sys.exit(0)
 
-# ---- Gradle: core library desugaring (needed by notifications) ----
-kts = 'android/app/build.gradle.kts'
-groovy = 'android/app/build.gradle'
-if os.path.exists(kts):
-    g = open(kts, encoding='utf-8').read()
-    if 'isCoreLibraryDesugaringEnabled' not in g:
-        g = g.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
-        g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
-    open(kts, 'w', encoding='utf-8').write(g)
-elif os.path.exists(groovy):
-    g = open(groovy, encoding='utf-8').read()
-    if 'coreLibraryDesugaringEnabled' not in g:
-        g = g.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
-        g += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n'
-    open(groovy, 'w', encoding='utf-8').write(g)
-print('patched')
+def once(pattern, repl, text, flags=0):
+    new, n = re.subn(pattern, repl, text, count=0, flags=flags)
+    if n != 1:
+        print('PATCH FAILED: anchor matched %d times for: %s' % (n, pattern[:70]))
+        sys.exit(1)
+    return new
+
+# 1. import
+s = once(r"import 'i18n\.dart';", lambda m: "import 'i18n.dart';\nimport 'luxury.dart';", s)
+
+# 2. new design in the Settings > Design list
+s = once(r"(  Design\('Amoled Cyan'[^\n]*\n)",
+         lambda m: m.group(1) + "  Design('Luxury Gold', Color(0xFFE9B949), Color(0xFF08080A), Color(0xFF16161A), Color(0xFFFAF6EC), Colors.white),\n", s)
+
+# 3. theme hooks (only active for the luxury design)
+s = once(r"(foregroundColor: dark \? Colors\.white : Colors\.black\),)(\s*\);)",
+         lambda m: m.group(1)
+         + "\n    extensions: d.name == luxName ? [const Lux()] : null,"
+         + "\n    filledButtonTheme: d.name == luxName ? luxFilledTheme() : null,"
+         + "\n    outlinedButtonTheme: d.name == luxName ? luxOutlinedTheme(d.accent) : null,"
+         + "\n    chipTheme: d.name == luxName ? luxChipTheme(d.accent, dark ? d.darkCard : d.lightCard) : null,"
+         + m.group(2), s)
+
+# 4. bottom bar: centre search button + gold top border
+s = once(r"decoration: BoxDecoration\(color: context\.acc, shape: BoxShape\.circle\),\s*child: Icon\(Icons\.add, color: context\.onAcc, size: 30\),",
+         lambda m: "decoration: luxCenterDecoration(context),\n                        child: luxCenterIcon(context),", s)
+s = once(r"Border\(top: BorderSide\(color: context\.sub\.withOpacity\(0\.2\)\)\)",
+         lambda m: "Border(top: BorderSide(color: luxBorder(context)))", s)
+
+# 5. luxury Profile / Settings hub
+s = once(r"final eps = store\.episodesWatched, mv = store\.moviesWatched;",
+         lambda m: "if (isLux(c)) return const LuxProfile();\n          " + m.group(0), s)
+
+open(P, 'w', encoding='utf-8').write(s)
+print('luxury skin applied')
