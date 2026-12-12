@@ -19,9 +19,15 @@ jobs:
       - run: flutter create --platforms=android --project-name cinevault .
       - name: Patch Android (permissions, receivers, desugaring)
         run: python3 tools/patch_android.py
+      - name: Apply Luxury Gold skin
+        run: python3 tools/apply_luxury.py
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
-      - run: flutter build apk --release --dart-define=TMDB_KEY=${{ secrets.TMDB_KEY }}
+      - run: >
+          flutter build apk --release
+          --dart-define=TMDB_KEY=${{ secrets.TMDB_KEY }}
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_KEY=${{ secrets.SUPABASE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: cinevault-apk
