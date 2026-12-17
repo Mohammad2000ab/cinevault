@@ -24,6 +24,17 @@ const designs = <Design>[
   Design('Emerald', Color(0xFF10B981), Color(0xFF07110D), Color(0xFF0F201A), Color(0xFFF0FBF6), Colors.white),
   Design('Amoled Cyan', Color(0xFF00E5FF), Color(0xFF000000), Color(0xFF121212), Color(0xFFF2FCFE), Colors.white),
   Design('Premium', Color(0xFFE3AC45), Color(0xFF0D0E13), Color(0xFF1A1C24), Color(0xFFEDECF0), Colors.white),
+  Design('Neon Vault', Color(0xFF9D3CFF), Color(0xFF07030F), Color(0xFF170D28), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Golden Cinema', Color(0xFFF0B232), Color(0xFF090704), Color(0xFF1C160C), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Crystal White', Color(0xFF5B35D5), Color(0xFF0E0F14), Color(0xFF1B1C24), Color(0xFFEEEEF8), Color(0xFFFFFFFF)),
+  Design('Crimson Night', Color(0xFFE50914), Color(0xFF090203), Color(0xFF1B090B), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Ocean Depth', Color(0xFF1E9BFF), Color(0xFF020C1C), Color(0xFF0A1C38), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Emerald Luxe', Color(0xFF14C98B), Color(0xFF020D0A), Color(0xFF0A211A), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Imperial White', Color(0xFFB8801F), Color(0xFF0E0F14), Color(0xFF1B1C24), Color(0xFFF5F1EA), Color(0xFFFFFFFF)),
+  Design('Persian Heritage', Color(0xFFE5A93C), Color(0xFF0C0905), Color(0xFF1D150A), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Romantic Dreams', Color(0xFFEC3F7A), Color(0xFF12040A), Color(0xFF2A0D18), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Modern Vision', Color(0xFF7B2FFF), Color(0xFF06040D), Color(0xFF161125), Color(0xFFF4F2F6), Color(0xFFFFFFFF)),
+  Design('Action White', Color(0xFFE3141E), Color(0xFF0E0F14), Color(0xFF1B1C24), Color(0xFFEFF0F3), Color(0xFFFFFFFF)),
 ];
 
 ThemeData buildTheme(Design d, bool dark) {
@@ -47,6 +58,8 @@ class ThemeCtl extends ChangeNotifier {
     skin = v;
     store.p.setInt('skin', v);
     set(d: skins[v].palette);
+    final l = skins[v].light;
+    if (l != null) set(m: l ? 2 : 1);
   }
 
   void set({int? m, int? d}) {
@@ -661,7 +674,7 @@ Widget errBox(BuildContext c, Object? e) => Center(
 Widget sectionHead(BuildContext c, String t, {String? action, VoidCallback? onTap}) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
       child: Row(children: [
-        if (tctl.skin == 5) ...[Icon(Icons.star_rounded, color: c.acc), const SizedBox(width: 6)],
+        if (tctl.skin >= 5) ...[Icon(Icons.star_rounded, color: c.acc), const SizedBox(width: 6)],
         Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const Spacer(),
         if (action != null)
@@ -683,8 +696,8 @@ class PosterCell extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Stack(children: [
               Container(
-                foregroundDecoration: tctl.skin == 5
-                    ? BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD9A441), width: 1.5))
+                foregroundDecoration: tctl.skin >= 5
+                    ? BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const skins[tctl.skin].a, width: 1.5))
                     : null,
                 child: posterImg(context, it.poster, w: w, h: w * 1.5),
               ),
@@ -904,10 +917,10 @@ class _ShellState extends State<Shell> {
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutBack,
                 width: 62, height: 62,
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: i == n ? gold : null),
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: i == n ? skinGrad(tctl.skin) : null),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(ic, color: i == n ? Colors.black : null),
-                  Text(l, maxLines: 1, style: TextStyle(fontSize: 10, color: i == n ? Colors.black : null)),
+                  Icon(ic, color: i == n ? (skins[tctl.skin].a.computeLuminance() > .3 ? Colors.black : Colors.white) : null),
+                  Text(l, maxLines: 1, style: TextStyle(fontSize: 10, color: i == n ? (skins[tctl.skin].a.computeLuminance() > .3 ? Colors.black : Colors.white) : null)),
                 ]),
               ),
             ),
@@ -921,7 +934,7 @@ class _ShellState extends State<Shell> {
             color: context.crd,
             borderRadius: BorderRadius.circular(34),
             border: Border.all(color: context.acc, width: 1.5),
-            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 18, offset: Offset(0, 6))]),
+            boxShadow: [BoxShadow(color: context.acc.withOpacity(.35), blurRadius: 18)]),
         child: Row(children: [
           item(0, Icons.home_outlined, 'Home'),
           item(1, Icons.video_library_outlined, 'Library'),
@@ -953,7 +966,7 @@ class _ShellState extends State<Shell> {
             const ProfilePage(),
           ]),
         ),
-        bottomNavigationBar: tctl.skin == 5 ? premiumBar() : Container(
+        bottomNavigationBar: tctl.skin >= 5 ? premiumBar() : Container(
           margin: EdgeInsets.all(tctl.skin == 3 ? 10 : 0),
           decoration: BoxDecoration(
               color: context.crd,
@@ -1008,8 +1021,8 @@ class HomePage extends StatelessWidget {
                   child: Icon(Icons.play_arrow_rounded, color: c.onAcc, size: 28),
                 ),
                 const SizedBox(width: 10),
-                Text(tctl.skin == 5 ? 'Cine' : 'CINE', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                Text(tctl.skin == 5 ? 'Vault' : 'VAULT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: c.acc)),
+                Text(tctl.skin >= 5 ? 'Cine' : 'CINE', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                Text(tctl.skin >= 5 ? 'Vault' : 'VAULT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: c.acc)),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.search),
@@ -1048,10 +1061,10 @@ class HeroCarousel extends StatefulWidget {
 }
 
 class _HeroCarouselState extends State<HeroCarousel> {
-  final pc = PageController(viewportFraction: tctl.skin == 5 ? 1 : 0.92);
+  final pc = PageController(viewportFraction: tctl.skin >= 5 ? 1 : 0.92);
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: tctl.skin == 5 ? 340 : 220,
+        height: tctl.skin >= 5 ? 340 : 220,
         child: FutureBuilder<List<Item>>(
           future: Api.list('/trending/all/week'),
           builder: (c, s) {
@@ -1068,11 +1081,11 @@ class _HeroCarouselState extends State<HeroCarousel> {
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     child: CustomPaint(
-                      foregroundPainter: tctl.skin == 5 ? GoldWave() : null,
+                      foregroundPainter: tctl.skin >= 5 ? HeroEdge(tctl.skin) : null,
                       child: ClipPath(
-                      clipper: tctl.skin == 5 ? WaveClip() : null,
+                      clipper: tctl.skin >= 5 ? HeroClip(skins[tctl.skin].shape) : null,
                       child: ClipRRect(
-                      borderRadius: BorderRadius.circular(tctl.skin == 5 ? 0 : 18),
+                      borderRadius: BorderRadius.circular(tctl.skin >= 5 ? 0 : 18),
                       child: Stack(fit: StackFit.expand, children: [
                         Image.network(img(it.backdrop, 'w780')!, fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => Container(color: c.crd)),
@@ -1084,7 +1097,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
                           ),
                         ),
                         Positioned(
-                          left: 20, right: 20, bottom: tctl.skin == 5 ? 46 : 12,
+                          left: 20, right: 20, bottom: tctl.skin >= 5 ? 46 : 12,
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
@@ -1970,10 +1983,26 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               const Text('Skin', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Wrap(spacing: 8, children: [
-                for (var n = 0; n < skins.length; n++)
-                  ChoiceChip(label: Text(skins[n].name), selected: tctl.skin == n, onSelected: (_) => tctl.setSkin(n)),
-              ]),
+              GridView.count(
+                crossAxisCount: 3, shrinkWrap: true, childAspectRatio: 1.5,
+                mainAxisSpacing: 8, crossAxisSpacing: 8,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var n = 0; n < skins.length; n++)
+                    GestureDetector(
+                      onTap: () => tctl.setSkin(n),
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                            gradient: skinGrad(n),
+                            borderRadius: BorderRadius.circular(skins[n].radius),
+                            border: Border.all(color: tctl.skin == n ? context.sub : Colors.transparent, width: 4)),
+                        child: Text(skins[n].name, textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 12)),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 20),
               const Text('Appearance', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
