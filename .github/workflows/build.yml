@@ -21,11 +21,7 @@ jobs:
         run: python3 tools/patch_android.py
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
-      - run: >
-          flutter build apk --release
-          --dart-define=TMDB_KEY=${{ secrets.TMDB_KEY }}
-          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
-          --dart-define=SUPABASE_KEY=${{ secrets.SUPABASE_KEY }}
+      - run: flutter build apk --release --dart-define=TMDB_KEY=${{ secrets.TMDB_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: cinevault-apk
