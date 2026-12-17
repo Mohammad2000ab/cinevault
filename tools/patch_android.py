@@ -1,5 +1,6 @@
 import os, re
 
+# ---- AndroidManifest: permissions, receivers, app name ----
 p = 'android/app/src/main/AndroidManifest.xml'
 s = open(p, encoding='utf-8').read()
 perms = (
@@ -27,6 +28,7 @@ if 'ScheduledNotificationReceiver' not in s:
 s = re.sub(r'android:label="[^"]*"', 'android:label="CineVault"', s, count=1)
 open(p, 'w', encoding='utf-8').write(s)
 
+# ---- Gradle: core library desugaring (needed by notifications) ----
 kts = 'android/app/build.gradle.kts'
 groovy = 'android/app/build.gradle'
 if os.path.exists(kts):
