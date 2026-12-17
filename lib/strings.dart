@@ -1,4 +1,8 @@
 const uiStrings = <String>[
+  'Add link',
+  'Save',
+  'Name (e.g. S1E1 1080p)',
+  'Could not play this link.',
   'Library',
   'Appearance',
   'CINE',
