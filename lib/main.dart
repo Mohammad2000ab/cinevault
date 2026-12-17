@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart' hide Text;
 import 'extras.dart';
+import 'player.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -697,7 +698,7 @@ class PosterCell extends StatelessWidget {
             Stack(children: [
               Container(
                 foregroundDecoration: tctl.skin >= 5
-                    ? BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const skins[tctl.skin].a, width: 1.5))
+                    ? BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: skins[tctl.skin].a, width: 1.5))
                     : null,
                 child: posterImg(context, it.poster, w: w, h: w * 1.5),
               ),
@@ -1734,6 +1735,8 @@ class DetailsPage extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Wrap(spacing: 8, runSpacing: 4, children: [for (final g in gs) Chip(label: Text(g))]),
+                      const SizedBox(height: 12),
+                      LinksSection(it.key),
                       const SizedBox(height: 12),
                       Row(children: [
                         if (trailer != null)
