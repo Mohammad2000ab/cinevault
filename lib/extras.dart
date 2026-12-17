@@ -284,7 +284,7 @@ class _Paint extends CustomPainter {
     } else if (s == 9) {
       for (var i = 0; i < 18; i++) {
         final o = Offset((i * 61 % 100) / 100 * z.width, (i * 37 % 100) / 100 * z.height);
-        final r = 4 * max(0.0, sin((t * 4 + i / 7) * pi));
+        final double r = 4.0 * max<double>(0.0, sin((t * 4 + i / 7) * pi));
         c.drawLine(o - Offset(r, 0), o + Offset(r, 0), p..color = col.withOpacity(.5));
         c.drawLine(o - Offset(0, r), o + Offset(0, r), p);
       }
