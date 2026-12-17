@@ -85,7 +85,12 @@ class Skin {
   final String? font;
   final int palette, ms;
   final Curve curve;
-  const Skin(this.name, this.radius, this.font, this.palette, this.ms, this.curve);
+  final int? motion, fx;
+  final String shape;
+  final bool? light;
+  final Color a, b;
+  const Skin(this.name, this.radius, this.font, this.palette, this.ms, this.curve,
+      {this.motion, this.fx, this.shape = 'round', this.light, this.a = const Color(0xFFD99A2B), this.b = const Color(0xFFFFE2A0)});
 }
 
 const skins = [
@@ -94,12 +99,26 @@ const skins = [
   Skin('Cinema', 0, 'serif', 2, 900, Curves.easeInOut),
   Skin('Bubble', 28, 'casual', 1, 900, Curves.elasticOut),
   Skin('Terminal', 0, 'monospace', 4, 450, Curves.linear),
-  Skin('Premium', 18, null, 6, 420, Curves.easeOutCubic),
+  Skin('Premium', 18, null, 6, 420, Curves.easeOutCubic, motion: 0, fx: 0, shape: 'wave', light: true),
+  Skin('Neon Vault', 18, null, 7, 500, Curves.easeOutBack, motion: 1, fx: 1, shape: 'round', light: false, a: Color(0xFF9D3CFF), b: Color(0xFFF5B942)),
+  Skin('Golden Cinema', 20, null, 8, 800, Curves.easeInOut, motion: 2, fx: 2, shape: 'wave', light: false, a: Color(0xFFF0B232), b: Color(0xFFFFD978)),
+  Skin('Crystal White', 16, null, 9, 380, Curves.easeOutCubic, motion: 0, fx: 9, shape: 'round', light: true, a: Color(0xFF5B35D5), b: Color(0xFF9B7BFF)),
+  Skin('Crimson Night', 16, null, 10, 500, Curves.easeOutBack, motion: 1, fx: 6, shape: 'wave', light: false, a: Color(0xFFE50914), b: Color(0xFFFF4B4B)),
+  Skin('Ocean Depth', 20, null, 11, 380, Curves.easeOutCubic, motion: 0, fx: 3, shape: 'wave', light: false, a: Color(0xFF1E9BFF), b: Color(0xFF35E0FF)),
+  Skin('Emerald Luxe', 22, null, 12, 900, Curves.elasticOut, motion: 3, fx: 6, shape: 'round', light: false, a: Color(0xFF14C98B), b: Color(0xFF6FFFD0)),
+  Skin('Imperial White', 18, 'serif', 13, 800, Curves.easeInOut, motion: 2, fx: 9, shape: 'wave', light: true, a: Color(0xFFB8801F), b: Color(0xFFF0C96A)),
+  Skin('Persian Heritage', 8, 'serif', 14, 800, Curves.easeInOut, motion: 2, fx: 8, shape: 'arch', light: false, a: Color(0xFFE5A93C), b: Color(0xFFFFDD8A)),
+  Skin('Romantic Dreams', 26, 'serif', 15, 900, Curves.elasticOut, motion: 3, fx: 5, shape: 'round', light: false, a: Color(0xFFEC3F7A), b: Color(0xFFFF8FB5)),
+  Skin('Modern Vision', 24, null, 16, 380, Curves.easeOutCubic, motion: 0, fx: 3, shape: 'round', light: false, a: Color(0xFF7B2FFF), b: Color(0xFFB57BFF)),
+  Skin('Action White', 6, null, 17, 450, Curves.linear, motion: 4, fx: 7, shape: 'diag', light: true, a: Color(0xFFE3141E), b: Color(0xFF8A8F99)),
 ];
+int motionOf(int s) => skins[s].motion ?? s;
+int fxOf(int s) => skins[s].fx ?? s;
+LinearGradient skinGrad(int s) => LinearGradient(colors: [skins[s].b, skins[s].a]);
 
 Widget _motion(int s, Animation<double> a, Curve curve, Widget child) {
   final v = CurvedAnimation(parent: a, curve: curve);
-  switch (s) {
+  switch (motionOf(s)) {
     case 1: // slide + zoom
       return SlideTransition(position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(v),
           child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(v), child: child));
@@ -137,7 +156,7 @@ class SkinTransitions extends PageTransitionsBuilder {
 ThemeData applySkin(ThemeData t, int s) {
   final k = skins[s];
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(k.radius),
-      side: s == 1 || s == 4 ? BorderSide(color: t.colorScheme.primary) : BorderSide.none);
+      side: s == 1 || s == 4 || s > 5 ? BorderSide(color: t.colorScheme.primary) : BorderSide.none);
   return t.copyWith(
     textTheme: t.textTheme.apply(fontFamily: k.font),
     primaryTextTheme: t.primaryTextTheme.apply(fontFamily: k.font),
@@ -174,13 +193,13 @@ class _FxState extends State<Fx> with SingleTickerProviderStateMixin {
         onTapUp: (_) => setState(() => down = false),
         onTapCancel: () => setState(() => down = false),
         child: AnimatedScale(
-          scale: down ? const [.96, 1.08, .98, .85, 1.0, .94][widget.skin] : 1,
+          scale: down ? const [.96, 1.08, .98, .85, 1.0][motionOf(widget.skin)] : 1,
           duration: const Duration(milliseconds: 160),
           child: AnimatedRotation(
-            turns: down && widget.skin == 1 ? .01 : 0,
+            turns: down && motionOf(widget.skin) == 1 ? .01 : 0,
             duration: const Duration(milliseconds: 160),
             child: AnimatedOpacity(
-              opacity: down && widget.skin == 4 ? .3 : 1,
+              opacity: down && motionOf(widget.skin) == 4 ? .3 : 1,
               duration: Duration.zero,
               child: _motion(widget.skin, c, skins[widget.skin].curve, widget.child),
             ),
@@ -206,10 +225,10 @@ class _AmbientState extends State<Ambient> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => widget.skin == 0 || widget.skin == 5
+  Widget build(BuildContext context) => fxOf(widget.skin) == 0
       ? const SizedBox()
       : IgnorePointer(child: RepaintBoundary(child: CustomPaint(
-          size: Size.infinite, painter: _Paint(widget.skin, c, Theme.of(context).colorScheme.primary))));
+          size: Size.infinite, painter: _Paint(fxOf(widget.skin), c, Theme.of(context).colorScheme.primary))));
 }
 
 class _Paint extends CustomPainter {
@@ -232,6 +251,43 @@ class _Paint extends CustomPainter {
         c.drawCircle(Offset((i * 97 % 100) / 100 * z.width + sin((t + i / 12) * 2 * pi) * 20,
             z.height * (1 - (t + i / 12) % 1)), 8.0 + i % 4 * 7, p);
       }
+    } else if (s == 5) {
+      for (var i = 0; i < 10; i++) {
+        final x = (i * 73 % 100) / 100 * z.width, y = z.height * ((t + i / 10) % 1), r = 5.0 + i % 3 * 3;
+        c.drawPath(Path()
+          ..moveTo(x, y + r)
+          ..cubicTo(x - 2 * r, y - r / 2, x - r / 2, y - r * 1.5, x, y - r / 2)
+          ..cubicTo(x + r / 2, y - r * 1.5, x + 2 * r, y - r / 2, x, y + r), p..color = col.withOpacity(.22));
+      }
+    } else if (s == 6 || s == 7) {
+      p..style = PaintingStyle.stroke..strokeWidth = s == 6 ? 2 : 10;
+      for (var i = 0; i < 3; i++) {
+        final d = sin(t * 2 * pi + i) * 30;
+        if (s == 6) {
+          c.drawPath(Path()
+            ..moveTo(0, z.height * (.7 + i * .1))
+            ..cubicTo(z.width * .3, z.height * .6 + d, z.width * .7, z.height * .95 - d, z.width, z.height * (.65 + i * .1)), p);
+        } else {
+          c.drawLine(Offset(z.width - 90 + i * 30 + d, 0), Offset(z.width + i * 30 + d, 90), p);
+          c.drawLine(Offset(i * 30 + d - 40, z.height - 90), Offset(i * 30 + d + 50, z.height), p);
+        }
+      }
+    } else if (s == 8) {
+      p..style = PaintingStyle.stroke..strokeWidth = 1.2..color = col.withOpacity(.45);
+      for (final o in [Offset.zero, Offset(z.width, 0), Offset(0, z.height), Offset(z.width, z.height)]) {
+        for (var k = 0; k < 8; k++) {
+          final ang = k * pi / 4 + t * pi / 4;
+          c.drawCircle(o + Offset(cos(ang), sin(ang)) * 26, 22, p);
+        }
+      }
+      c.drawRect((Offset.zero & z).deflate(3), p);
+    } else if (s == 9) {
+      for (var i = 0; i < 18; i++) {
+        final o = Offset((i * 61 % 100) / 100 * z.width, (i * 37 % 100) / 100 * z.height);
+        final r = 4 * max(0.0, sin((t * 4 + i / 7) * pi));
+        c.drawLine(o - Offset(r, 0), o + Offset(r, 0), p..color = col.withOpacity(.5));
+        c.drawLine(o - Offset(0, r), o + Offset(0, r), p);
+      }
     } else {
       for (var y = t * 48 % 6; y < z.height; y += 6) {
         c.drawRect(Rect.fromLTWH(0, y, z.width, 1), p);
@@ -243,31 +299,47 @@ class _Paint extends CustomPainter {
   bool shouldRepaint(_Paint o) => o.s != s || o.col != col;
 }
 
-Path _wave(Size s, bool top) => top
-    ? (Path()..moveTo(0, 14)..cubicTo(s.width * .3, -8, s.width * .65, 34, s.width, 6))
-    : (Path()..moveTo(s.width, s.height - 44)..cubicTo(s.width * .65, s.height + 14, s.width * .3, s.height - 36, 0, s.height - 10));
-
-class WaveClip extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) => _wave(s, true)
-    ..lineTo(s.width, s.height - 44)
-    ..cubicTo(s.width * .65, s.height + 14, s.width * .3, s.height - 36, 0, s.height - 10)
-    ..close();
-  @override
-  bool shouldReclip(WaveClip o) => false;
+Path _hero(Size s, String k) {
+  final w = s.width, h = s.height;
+  switch (k) {
+    case 'wave':
+      return Path()..moveTo(0, 14)..cubicTo(w * .3, -8, w * .65, 34, w, 6)..lineTo(w, h - 44)
+        ..cubicTo(w * .65, h + 14, w * .3, h - 36, 0, h - 10)..close();
+    case 'arch':
+      return Path()..moveTo(6, h - 6)..lineTo(6, h * .3)..quadraticBezierTo(8, h * .1, w * .28, h * .09)
+        ..quadraticBezierTo(w * .45, h * .08, w / 2, 0)..quadraticBezierTo(w * .55, h * .08, w * .72, h * .09)
+        ..quadraticBezierTo(w - 8, h * .1, w - 6, h * .3)..lineTo(w - 6, h - 6)..close();
+    case 'diag':
+      return Path()..moveTo(0, 0)..lineTo(w, 0)..lineTo(w, h - 48)..lineTo(0, h - 6)..close();
+    default:
+      return Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & s).deflate(10), const Radius.circular(24)));
+  }
 }
 
-class GoldWave extends CustomPainter {
+class HeroClip extends CustomClipper<Path> {
+  final String k;
+  HeroClip(this.k);
   @override
-  void paint(Canvas c, Size s) {
+  Path getClip(Size s) => _hero(s, k);
+  @override
+  bool shouldReclip(HeroClip o) => o.k != k;
+}
+
+class HeroEdge extends CustomPainter {
+  final int s;
+  HeroEdge(this.s);
+  @override
+  void paint(Canvas c, Size z) {
     final p = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..shader = gold.createShader(Offset.zero & s);
-    c.drawPath(_wave(s, true), p);
-    c.drawPath(_wave(s, false), p);
+      ..strokeWidth = 3
+      ..shader = skinGrad(s).createShader(Offset.zero & z);
+    final path = _hero(z, skins[s].shape);
+    c.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 8..color = skins[s].a.withOpacity(.35)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    c.drawPath(path, p);
   }
 
   @override
-  bool shouldRepaint(GoldWave o) => false;
+  bool shouldRepaint(HeroEdge o) => o.s != s;
 }
